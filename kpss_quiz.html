@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Milli Parklar Bilgi Yarışması</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f3; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        #container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 90%; max-width: 600px; text-align: center; }
+        .q-header { color: #2c3e50; font-size: 1.5em; margin-bottom: 10px; }
+        .question-text { font-size: 1.3em; margin: 20px 0; font-weight: 600; color: #34495e; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        button { padding: 15px; border: 2px solid #3498db; border-radius: 10px; background: white; color: #3498db; font-size: 1em; cursor: pointer; transition: 0.3s; font-weight: bold; }
+        button:hover:not(:disabled) { background: #3498db; color: white; }
+        button:disabled { cursor: not-allowed; opacity: 0.8; }
+        .correct { background-color: #2ecc71 !important; color: white !important; border-color: #2ecc71 !important; }
+        .wrong { background-color: #e74c3c !important; color: white !important; border-color: #e74c3c !important; }
+        #hint-box { margin: 15px 0; padding: 10px; background: #fdf6e3; border-left: 5px solid #f1c40f; display: none; color: #7f8c8d; font-style: italic; }
+        .btn-utility { background: #95a5a6; color: white; border: none; margin-top: 10px; padding: 8px 15px; font-size: 0.9em; }
+        #next-btn { background: #2c3e50; color: white; border: none; width: 100%; margin-top: 20px; display: none; padding: 15px; }
+        #score-board { margin-bottom: 10px; color: #7f8c8d; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="container">
+    <div id="score-board">Soru: <span id="current-q">1</span> / 44</div>
+    <div class="q-header" id="title">Milli Park Sınavı</div>
+    <div class="question-text" id="question">Yükleniyor...</div>
+    
+    <button class="btn-utility" id="hint-btn" onclick="showHint()">💡 İpucu Göster</button>
+    <div id="hint-box"></div>
+
+    <div class="options" id="options-grid"></div>
+    <button id="next-btn" onclick="nextQuestion()">Sonraki Soruya Geç →</button>
+</div>
+
+<script>
+    const allData = [
+        {q: "Gala Gölü", a: "Edirne", h: "Meriç Nehri'nin döküldüğü yer."},
+        {q: "Kuş Cenneti", a: "Balıkesir", h: "Manyas Gölü."},
+        {q: "Kaz Dağları", a: "Balıkesir", h: "Yüksek oksijen oranı."},
+        {q: "Spil Dağı", a: "Manisa", h: "Mesir macunu ve Ağlayan Kaya."},
+        {q: "Dilek Yarımadası", a: "Aydın", h: "Büyük Menderes Deltası."},
+        {q: "Marmaris", a: "Muğla", h: "Ege ve Akdeniz birleşimi."},
+        {q: "Saklıkent", a: "Muğla-Antalya", h: "Kanyonu ile meşhur sınır."},
+        {q: "Bey Dağları", a: "Antalya", h: "Toroslar'ın batısı."},
+        {q: "Altınbeşik Mağarası", a: "Antalya", h: "Dünyanın en büyük yeraltı gölü mağaralarından."},
+        {q: "Termessos Güllük Dağı", a: "Antalya", h: "Antik kent ve milli park."},
+        {q: "Kovada Gölü", a: "Isparta", h: "Eğirdir'in güneyi."},
+        {q: "Beyşehir Gölü", a: "Konya", h: "Türkiye'nin en büyük tatlı su gölü."},
+        {q: "Aladağlar", a: "Adana", h: "Niğde ve Kayseri'ye de sınırı olan dağ sırası."},
+        {q: "Tek Tek Dağları", a: "Şanlıurfa", h: "Peygamberler şehri."},
+        {q: "Cilo-Sat Dağları", a: "Hakkari", h: "Türkiye'nin en yüksek buzulları."},
+        {q: "Munzur Vadisi", a: "Tunceli", h: "Doğu Anadolu'nun en büyük milli parkı."},
+        {q: "Ağrı Dağı", a: "Ağrı", h: "En yüksek zirve."},
+        {q: "Hatilla Vadisi", a: "Artvin", h: "Cam terası ile meşhur."},
+        {q: "Kaçkarlar", a: "Rize", h: "Karadeniz'in en yüksek noktası."},
+        {q: "Karagöl Sahara", a: "Artvin", h: "Şavşat ilçesi."},
+        {q: "Altındere Vadisi", a: "Trabzon", h: "Sümela Manastırı burada."},
+        {q: "Çamlık", a: "Yozgat", h: "Türkiye'nin ilk milli parkı."},
+        {q: "Soğuksu", a: "Ankara", h: "Kızılcahamam ilçesi."},
+        {q: "Sarıçalı Dağı", a: "Ankara", h: "Nallıhan ilçesi."},
+        {q: "Ilgaz Dağı", a: "Kastamonu", h: "Çankırı ile sınır."},
+        {q: "Küre Dağları", a: "Kastamonu", h: "Bartın ile ortak sınır."},
+        {q: "Sultan Sazlığı", a: "Kayseri", h: "Erciyes Dağı eteğinde."},
+        {q: "Yedigöller", a: "Bolu", h: "Heyelan set gölleri."},
+        {q: "Abant", a: "Bolu", h: "Mudurnu yakınları."},
+        {q: "Sakarya Meydan Muharebesi", a: "Ankara", h: "Polatlı ve Haymana."},
+        {q: "Başkomutan Tarihi", a: "Afyon", h: "Kütahya ve Uşak'ı da kapsar."},
+        {q: "Akdağ", a: "Afyon-Denizli", h: "Sandıklı tarafı."},
+        {q: "Honaz Dağı", a: "Denizli", h: "Ege Bölgesi'nin en yüksek noktası."},
+        {q: "Derebucak Çamlık Mağaraları", a: "Konya", h: "Akdeniz'e yakın mağaralar."},
+        {q: "Karatepe Arslantaş", a: "Osmaniye", h: "Kadirli ilçesi, açık hava müzesi."},
+        {q: "Geben Vadisi", a: "K.Maraş", h: "Andırın ilçesi."},
+        {q: "Nemrut Dağı", a: "Adıyaman", h: "Dev heykeller."},
+        {q: "Botan Vadisi", a: "Siirt", h: "Dicle Nehri'nin kolu."},
+        {q: "Malazgirt Meydan Muharebesi", a: "Muş", h: "1071 ruhu."},
+        {q: "Nene Hatun", a: "Erzurum", h: "Aziziye Tabyaları."},
+        {q: "Sarıkamış", a: "Kars", h: "Allahuekber Dağları."},
+        {q: "Kop Dağları", a: "Bayburt", h: "Erzurum sınırı."},
+        {q: "Alacahöyük", a: "Çorum", h: "Hititlerin önemli merkezi."},
+        {q: "İstiklal Yolu", a: "Kastamonu", h: "İnebolu-Ankara hattı."}
+    ];
+
+    let current = 0;
+    const cities = ["Edirne", "Balıkesir", "Manisa", "Aydın", "Muğla", "Antalya", "Isparta", "Konya", "Adana", "Şanlıurfa", "Hakkari", "Tunceli", "Ağrı", "Artvin", "Rize", "Trabzon", "Yozgat", "Ankara", "Kastamonu", "Kayseri", "Bolu", "Afyon", "Denizli", "Osmaniye", "K.Maraş", "Adıyaman", "Siirt", "Muş", "Erzurum", "Kars", "Bayburt", "Çorum"];
+
+    function showHint() {
+        const hb = document.getElementById("hint-box");
+        hb.innerText = allData[current].h;
+        hb.style.display = "block";
+    }
+
+    function loadQuestion() {
+        const data = allData[current];
+        document.getElementById("current-q").innerText = current + 1;
+        document.getElementById("question").innerText = data.q + " hangi şehrimizdedir?";
+        document.getElementById("hint-box").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        
+        const grid = document.getElementById("options-grid");
+        grid.innerHTML = "";
+
+        let opts = [data.a];
+        while(opts.length < 4) {
+            let r = cities[Math.floor(Math.random() * cities.length)];
+            if(!opts.includes(r)) opts.push(r);
+        }
+        opts.sort(() => Math.random() - 0.5);
+
+        opts.forEach(o => {
+            const b = document.createElement("button");
+            b.innerText = o;
+            b.onclick = () => {
+                const buttons = grid.querySelectorAll("button");
+                buttons.forEach(btn => btn.disabled = true);
+                if(o === data.a) {
+                    b.classList.add("correct");
+                } else {
+                    b.classList.add("wrong");
+                    buttons.forEach(btn => { if(btn.innerText === data.a) btn.classList.add("correct"); });
+                }
+                document.getElementById("next-btn").style.display = "block";
+            };
+            grid.appendChild(b);
+        });
+    }
+
+    function nextQuestion() {
+        current++;
+        if(current < allData.length) loadQuestion();
+        else document.getElementById("container").innerHTML = "<h2>Sınav Tamamlandı!</h2><p>Samet, 44 soruyu da bitirdin. 90 puan hedefi için harika bir adım!</p>";
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
